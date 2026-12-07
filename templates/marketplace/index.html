@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Marketplace - Campus Connect{% endblock %}
+{% block content %}
+<div class="mod-market">
+    <div class="page-header">
+        <div class="ph-left">
+            <div class="ph-icon">{{ icon('bag', 28) }}</div>
+            <div>
+                <h1>Marketplace</h1>
+                <p>Buy, sell or exchange books, notes and gadgets with fellow students.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <h2>{{ icon('plus', 20) }} List an Item</h2>
+        <form method="POST" action="{{ url_for('marketplace.post') }}" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="title">Item Title</label>
+                    <input type="text" id="title" name="title" placeholder="e.g. Data Structures Textbook" required>
+                </div>
+                <div class="form-group">
+                    <label for="price">Price (Rs.)</label>
+                    <input type="number" id="price" name="price" min="0" step="0.01" placeholder="e.g. 150" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="" disabled selected>Select category</option>
+                        <option value="book">Book</option>
+                        <option value="notes">Notes</option>
+                        <option value="gadget">Gadget</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="condition">Condition</label>
+                    <select id="condition" name="condition" required>
+                        <option value="" disabled selected>Select condition</option>
+                        <option value="new">New</option>
+                        <option value="good">Good</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" placeholder="Describe the item..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="phone">Your Phone Number</label>
+                <input type="tel" id="phone" name="phone" placeholder="e.g. 9876543210">
+            </div>
+            <div class="form-group">
+                <label>Image (optional)</label>
+                <div class="file-input-wrapper">
+                    <input type="file" name="image" accept="image/*">
+                    <div class="file-input-label">Choose an image</div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ icon('tag', 16) }} List Item</button>
+        </form>
+    </div>
+
+    <div class="section-title">All Listings <span class="count-pill">{{ items|length }}</span></div>
+    {% if items %}
+    <div class="listing-grid">
+        {% for item in items %}
+        <div class="card">
+            {% if item.image_path %}
+            <img src="{{ url_for('static', filename='uploads/' + item.image_path) }}" alt="{{ item.title }}" class="item-image">
+            {% endif %}
+            <div class="card-header">
+                <div>
+                    <div class="card-title">{{ item.title }}</div>
+                    <div class="meta-row">
+                        <span>{{ icon('box', 14) }} {{ item.category | capitalize }}</span>
+                        <span class="badge badge-cond">{{ item.condition }}</span>
+                    </div>
+                </div>
+                <div class="badge-stack">
+                    <span class="price">Rs. {{ "%.2f" | format(item.price) }}</span>
+                    <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
+                </div>
+            </div>
+            <div class="card-body">{{ item.description }}</div>
+            <div class="card-footer">
+                <div class="poster">
+                    <div class="avatar">{{ item.seller_name[:1] | upper }}</div>
+                    <div>
+                        <strong>{{ item.seller_name }}</strong>
+                        <small>{{ item.seller_email }}</small>
+                        {% if item.phone %}<small>📞 {{ item.phone }}</small>{% endif %}
+                    </div>
+                </div>
+                <div class="card-actions">
+                    {% if item.seller_id == session.user_id or session.role == 'admin' %}
+                        {% if item.status == 'available' %}
+                        <form method="POST" action="{{ url_for('marketplace.mark_sold', item_id=item.id) }}">
+                            <button type="submit" class="btn btn-outline btn-sm">{{ icon('check', 14) }} Mark sold</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('marketplace.delete', item_id=item.id) }}" onsubmit="return confirm('Delete this listing?')">
+                            <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 14) }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('bag', 32) }}</div>
+        <h3>No listings yet</h3>
+        <p>Be the first to list something on the marketplace.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

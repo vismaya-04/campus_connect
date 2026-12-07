@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Campus Feed - Campus Connect{% endblock %}
+{% block content %}
+<div class="mod-feed">
+    <div class="page-header">
+        <div class="ph-left">
+            <div class="ph-icon">{{ icon('bell', 28) }}</div>
+            <div>
+                <h1>Campus Feed</h1>
+                <p>Announcements and cultural events from college management.</p>
+            </div>
+        </div>
+    </div>
+
+    {% if session.role == 'admin' %}
+    <div class="form-card">
+        <h2>{{ icon('plus', 20) }} Post to Campus Feed</h2>
+        <form method="POST" action="{{ url_for('campus_feed.post') }}" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Post Type</label>
+                <div class="role-toggle">
+                    <input type="radio" id="announcement" name="type" value="announcement" checked>
+                    <label for="announcement">Announcement</label>
+                    <input type="radio" id="culture" name="type" value="culture">
+                    <label for="culture">Culture Event</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" placeholder="Post title" required>
+            </div>
+            <div class="form-group">
+                <label for="body">Description</label>
+                <textarea id="body" name="body" placeholder="Write the details here..." required></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="event_date">Event Date (optional)</label>
+                    <input type="date" id="event_date" name="event_date">
+                </div>
+                <div class="form-group">
+                    <label>Image (optional)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" name="image" accept="image/*">
+                        <div class="file-input-label">Choose an image</div>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ icon('check', 16) }} Publish</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="section-title">Latest Posts <span class="count-pill">{{ posts|length }}</span></div>
+    {% if posts %}
+    <div class="listing-grid">
+        {% for post in posts %}
+        <div class="card">
+            {% if post.image_path %}
+            <img src="{{ url_for('static', filename='uploads/' + post.image_path) }}" alt="{{ post.title }}" class="item-image">
+            {% endif %}
+            <div class="card-header">
+                <div>
+                    <div class="card-title">{{ post.title }}</div>
+                    <div class="meta-row">
+                        <span>{{ icon('user', 14) }} {{ post.admin_name }}</span>
+                    </div>
+                    <div class="meta-row">
+                        <span>{{ icon('clock', 14) }} {{ post.created_at[:10] }} at {{ post.created_at[11:16] }}</span>
+                        {% if post.event_date %}
+                        <span>{{ icon('calendar', 14) }} Event on {{ post.event_date }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;">
+                    <span class="badge badge-{{ post.type }}">
+                        {{ 'Announcement' if post.type == 'announcement' else 'Culture Event' }}
+                    </span>
+                    {% if session.role == 'admin' %}
+                    <form method="POST" action="{{ url_for('campus_feed.delete', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+                        <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 14) }} Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">{{ post.body }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('bell', 32) }}</div>
+        <h3>No posts yet</h3>
+        <p>Check back soon for campus announcements and events.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

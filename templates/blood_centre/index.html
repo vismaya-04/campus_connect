@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Blood Centre - Campus Connect{% endblock %}
+{% block content %}
+<div class="mod-blood">
+    <div class="page-header">
+        <div class="ph-left">
+            <div class="ph-icon">{{ icon('blood', 28) }}</div>
+            <div>
+                <h1>Blood Centre</h1>
+                <p>Post a blood request or respond to someone in need.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <h2>{{ icon('plus', 20) }} Post a Blood Request</h2>
+        <form method="POST" action="{{ url_for('blood_centre.post') }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="blood_group">Blood Group</label>
+                    <select id="blood_group" name="blood_group" required>
+                        <option value="" disabled selected>Select blood group</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="units">Units Required</label>
+                    <input type="number" id="units" name="units" min="1" max="10" placeholder="e.g. 2" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="hospital">Hospital / Location</label>
+                    <input type="text" id="hospital" name="hospital" placeholder="e.g. NCERC Medical Centre" required>
+                </div>
+                <div class="form-group">
+                    <label for="urgency">Urgency Level</label>
+                    <select id="urgency" name="urgency" required>
+                        <option value="" disabled selected>Select urgency</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="normal">Normal</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="phone">Your Phone Number</label>
+                <input type="tel" id="phone" name="phone" placeholder="e.g. 9876543210" required>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ icon('blood', 16) }} Post Request</button>
+        </form>
+    </div>
+
+    <div class="section-title">Blood Requests <span class="count-pill">{{ requests|length }}</span></div>
+    {% if requests %}
+    <div class="listing-grid">
+        {% for req in requests %}
+        <div class="card">
+            <div class="card-header">
+                <div class="blood-head">
+                    <div class="bg-pill">{{ req.blood_group }}</div>
+                    <div>
+                        <div class="card-title">{{ req.units }} unit(s) needed</div>
+                        <div class="meta-row">
+                            <span>{{ icon('pin', 14) }} {{ req.hospital }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="badge-stack">
+                    <span class="badge badge-{{ req.urgency }}">{{ req.urgency }}</span>
+                    <span class="badge badge-{{ req.status }}">{{ req.status }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="poster" style="margin-bottom:0.7rem;">
+                    <div class="avatar">{{ req.requester_name[:1] | upper }}</div>
+                    <div>
+                        <strong>{{ req.requester_name }}</strong>
+                        <small>{{ req.requester_email }}</small>
+                        {% if req.phone %}<small>{{ icon('phone', 12) }} {{ req.phone }}</small>{% endif %}
+                    </div>
+                </div>
+                <span class="donor-count">{{ icon('heart', 15) }} {{ req.donor_count }} donor(s) responded</span>
+            </div>
+
+            {% if req.requester_id == session.user_id and my_request_donors.get(req.id) %}
+            <div class="donor-list">
+                <div class="donor-title">Donors who responded</div>
+                {% for donor in my_request_donors[req.id] %}
+                <div class="donor-item">
+                    <span>{{ donor.name }}</span> &middot; {{ donor.email }} &middot; {{ donor.roll_id }}
+                    {% if donor.phone %} &middot; {{ donor.phone }}{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="card-footer">
+                <div class="meta-row" style="margin:0;">
+                    <span>{{ icon('clock', 14) }} {{ req.created_at[:16] }}</span>
+                </div>
+                <div class="card-actions">
+                    {% if req.status == 'open' %}
+                        {% if req.requester_id != session.user_id %}
+                            {% if req.id in already_donated_ids %}
+                            <span class="btn btn-sm btn-outline" style="opacity:0.55;cursor:default;">{{ icon('check', 14) }} Responded</span>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('blood_centre.donate', request_id=req.id) }}" style="display:flex;gap:0.4rem;align-items:center;">
+                                <input type="tel" name="phone" placeholder="Your phone no." required
+                                    style="padding:0.4rem 0.7rem;border-radius:8px;border:1px solid var(--border);background:rgba(5,8,20,0.55);color:var(--text);font-size:0.78rem;width:140px;outline:none;">
+                                <button type="submit" class="btn btn-primary btn-sm">{{ icon('heart', 14) }} Donate</button>
+                            </form>
+                            {% endif %}
+                        {% endif %}
+                        {% if req.requester_id == session.user_id or session.role == 'admin' %}
+                        <form method="POST" action="{{ url_for('blood_centre.close', request_id=req.id) }}">
+                            <button type="submit" class="btn btn-outline btn-sm">Close</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                    {% if req.requester_id == session.user_id or session.role == 'admin' %}
+                    <form method="POST" action="{{ url_for('blood_centre.delete', request_id=req.id) }}" onsubmit="return confirm('Delete this request?')">
+                        <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 14) }}</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('blood', 32) }}</div>
+        <h3>No blood requests yet</h3>
+        <p>Post a request if you or someone needs blood urgently.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

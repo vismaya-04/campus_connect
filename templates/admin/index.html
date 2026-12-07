@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel - Campus Connect{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Admin Panel</h1>
+        <p>Manage users and view platform statistics.</p>
+    </div>
+</div>
+
+<div class="module-grid" style="margin-bottom: 2rem;">
+    <div class="module-card" style="cursor: default;">
+        <div class="module-icon">&#128100;</div>
+        <h3>{{ stats.total_users }}</h3>
+        <p>Total Users</p>
+    </div>
+    <div class="module-card" style="cursor: default;">
+        <div class="module-icon">&#128269;</div>
+        <h3>{{ stats.total_lost_found }}</h3>
+        <p>Lost & Found Posts</p>
+    </div>
+    <div class="module-card" style="cursor: default;">
+        <div class="module-icon">&#129656;</div>
+        <h3>{{ stats.total_blood_requests }}</h3>
+        <p>Blood Requests</p>
+    </div>
+    <div class="module-card" style="cursor: default;">
+        <div class="module-icon">&#128722;</div>
+        <h3>{{ stats.total_marketplace }}</h3>
+        <p>Marketplace Listings</p>
+    </div>
+    <div class="module-card" style="cursor: default;">
+        <div class="module-icon">&#128241;</div>
+        <h3>{{ stats.total_feed }}</h3>
+        <p>Campus Feed Posts</p>
+    </div>
+</div>
+
+<h2 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 1.25rem; color: var(--white);">Registered Users</h2>
+{% if users %}
+<div class="card" style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;">
+        <thead>
+            <tr style="border-bottom: 1px solid var(--navy-border);">
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Name</th>
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Roll ID</th>
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Email</th>
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Role</th>
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Joined</th>
+                <th style="text-align: left; padding: 0.75rem; color: var(--white-muted);">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr style="border-bottom: 1px solid var(--navy-border);">
+                <td style="padding: 0.75rem; color: var(--white);">{{ user.name }}</td>
+                <td style="padding: 0.75rem; color: var(--white-dim);">{{ user.roll_id }}</td>
+                <td style="padding: 0.75rem; color: var(--white-dim);">{{ user.email }}</td>
+                <td style="padding: 0.75rem;">
+                    <span class="badge {% if user.role == 'admin' %}badge-founder{% else %}badge-open{% endif %}">
+                        {{ user.role }}
+                    </span>
+                </td>
+                <td style="padding: 0.75rem; color: var(--white-muted);">{{ user.created_at[:10] }}</td>
+                <td style="padding: 0.75rem;">
+                    {% if user.id != session.user_id %}
+                    <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this user?')">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                    {% else %}
+                    <span style="font-size: 0.78rem; color: var(--white-muted);">You</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">&#128100;</div>
+    <h3>No users yet</h3>
+    <p>Users will appear here once they register.</p>
+</div>
+{% endif %}
+{% endblock %}

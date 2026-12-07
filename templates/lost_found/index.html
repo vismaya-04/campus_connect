@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Lost & Found - Campus Connect{% endblock %}
+{% block content %}
+<div class="mod-lost">
+    <div class="page-header">
+        <div class="ph-left">
+            <div class="ph-icon">{{ icon('search', 28) }}</div>
+            <div>
+                <h1>Lost &amp; Found</h1>
+                <p>Report a lost item or post something you found on campus.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <h2>{{ icon('plus', 20) }} Post an Item</h2>
+        <form method="POST" action="{{ url_for('lost_found.post') }}" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>I am posting as a</label>
+                <div class="role-toggle">
+                    <input type="radio" id="founder" name="role" value="founder" checked>
+                    <label for="founder">Founder - I found something</label>
+                    <input type="radio" id="requester" name="role" value="requester">
+                    <label for="requester">Requester - I lost something</label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="item_name">Item Name</label>
+                    <input type="text" id="item_name" name="item_name" placeholder="e.g. Blue Water Bottle" required>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" name="location" placeholder="e.g. Library 2nd Floor" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" placeholder="Describe the item in detail..." required></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input type="date" id="date" name="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Your Phone Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="e.g. 9876543210">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Image (optional)</label>
+                <div class="file-input-wrapper">
+                    <input type="file" name="image" accept="image/*">
+                    <div class="file-input-label">Choose an image</div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ icon('check', 16) }} Submit Post</button>
+        </form>
+    </div>
+
+    <div class="section-title">All Posts <span class="count-pill">{{ items|length }}</span></div>
+    {% if items %}
+    <div class="listing-grid">
+        {% for item in items %}
+        <div class="card">
+            {% if item.image_path %}
+            <img src="{{ url_for('static', filename='uploads/' + item.image_path) }}" alt="{{ item.item_name }}" class="item-image">
+            {% endif %}
+            <div class="card-header">
+                <div>
+                    <div class="card-title">{{ item.item_name }}</div>
+                    <div class="meta-row">
+                        <span>{{ icon('pin', 14) }} {{ item.location }}</span>
+                        <span>{{ icon('calendar', 14) }} {{ item.date }}</span>
+                    </div>
+                </div>
+                <div class="badge-stack">
+                    <span class="badge badge-{{ item.role }}">{{ 'Found' if item.role == 'founder' else 'Lost' }}</span>
+                    <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
+                </div>
+            </div>
+            <div class="card-body">{{ item.description }}</div>
+            <div class="card-footer">
+                <div class="poster">
+                    <div class="avatar">{{ item.poster_name[:1] | upper }}</div>
+                    <div>
+                        <strong>{{ item.poster_name }}</strong>
+                        <small>{{ item.poster_email }}</small>
+                        {% if item.phone %}<small>📞 {{ item.phone }}</small>{% endif %}
+                    </div>
+                </div>
+                <div class="card-actions">
+                    {% if item.user_id == session.user_id or session.role == 'admin' %}
+                        {% if item.status == 'open' %}
+                        <form method="POST" action="{{ url_for('lost_found.resolve', item_id=item.id) }}">
+                            <button type="submit" class="btn btn-outline btn-sm">{{ icon('check', 14) }} Resolve</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('lost_found.delete', item_id=item.id) }}" onsubmit="return confirm('Delete this post?')">
+                            <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 14) }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('search', 32) }}</div>
+        <h3>No posts yet</h3>
+        <p>Be the first to post a lost or found item.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
